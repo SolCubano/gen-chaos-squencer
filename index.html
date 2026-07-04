@@ -1,0 +1,596 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Full Generative Chaos Sequencer</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --panel-color: #1e1e24;
+            --border-color: #3a3a42;
+            --text-color: #e0e0e6;
+            --accent-t1: #ff5252;
+            --accent-t2: #4caf50;
+            --accent-t3: #2196f3;
+            --active-color: #ffeb3b;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 15px;
+            user-select: none;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 15px;
+        }
+        .controls-group { display: flex; align-items: center; gap: 15px; }
+        button {
+            background: #333; color: #fff; border: 1px solid #555;
+            padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;
+            transition: all 0.2s;
+        }
+        button:hover { background: #444; }
+        button.active { background: var(--active-color); color: #000; }
+        .btn-ptn { min-width: 40px; }
+        .track-container {
+            background: var(--panel-color); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 15px; margin-bottom: 15px;
+        }
+        .track-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px; }
+        .track-title { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .t1-color { color: var(--accent-t1); }
+        .t2-color { color: var(--accent-t2); }
+        .t3-color { color: var(--accent-t3); }
+        .controls-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 10px; font-size: 0.85rem; }
+        .control-item { display: flex; align-items: center; gap: 5px; }
+        .steps-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 5px; margin-bottom: 10px; }
+        .step-cell {
+            background: #2a2a32; border: 1px solid #444; border-radius: 4px;
+            padding: 6px 2px; text-align: center; cursor: pointer; position: relative; height: 45px;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+        }
+        .step-cell.active-step { border-color: var(--active-color); box-shadow: 0 0 5px var(--active-color); }
+        .track-1 .step-cell.trigger-on { background: rgba(255, 82, 82, 0.7); }
+        .track-2 .step-cell.trigger-on { background: rgba(76, 175, 80, 0.7); }
+        .track-3 .step-cell.trigger-on { background: rgba(33, 150, 243, 0.7); }
+        .step-note { font-size: 0.7rem; width: 100%; background: #111; border: none; color: #fff; text-align: center; border-radius: 2px; }
+        .synth-params { display: flex; gap: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 0.8rem; }
+        .synth-params.hidden { display: none; }
+        canvas { background: #000; border-radius: 4px; width: 120px; height: 30px; }
+        .learn-btn { padding: 2px 5px; font-size: 0.7rem; background: #222; color: #aaa; border: 1px solid #444; }
+        .learn-btn.learning { background: #ff9800; color: #000; }
+        #chaos-pad-info { font-size: 0.8rem; color: #aaa; text-align: right; }
+        #midi-status { font-size: 0.8rem; padding: 2px 6px; border-radius: 4px; background: #333; }
+        .btn-gene { background: #442222; border-color: #883333; color: #ffaa44; }
+        .btn-gene.active { background: #ff5252; color: #000; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="controls-group">
+        <button id="btn-play" onclick="toggleTransport()">PLAY</button>
+        <div class="control-item">
+            <label>BPM</label>
+            <input type="number" id="input-bpm" value="120" min="40" max="240" style="width:50px;" onchange="updateBPM(this.value)">
+        </div>
+        <div class="control-item">
+            <span>PTN:</span>
+            <button class="btn-ptn active" id="ptn-0" onclick="changePattern(0)">1</button>
+            <button class="btn-ptn" id="ptn-1" onclick="changePattern(1)">2</button>
+            <button class="btn-ptn" id="ptn-2" onclick="changePattern(2)">3</button>
+            <button class="btn-ptn" id="ptn-3" onclick="changePattern(3)">4</button>
+            <button onclick="copyPattern()">COPY</button>
+            <button onclick="pastePattern()">PASTE</button>
+        </div>
+    </div>
+    <div class="controls-group">
+        <div style="background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 6px; border: 1px solid #444; display:flex; gap:10px; align-items:center;">
+            <div class="control-item">
+                <label style="font-size:0.8rem; font-weight:bold; color:#ffeb3b;">GLOBAL CHAOS RATE</label>
+                <input type="range" id="slider-chaos" min="0" max="100" value="50">
+            </div>
+        </div>
+        <button onclick="exportMIDI()">EXPORT MIDI</button>
+        <div id="midi-status">MIDI: Ready</div>
+        <div id="chaos-pad-info">Chaos Mod: X=0 Y=0</div>
+    </div>
+</header>
+
+<div id="sequencer-container"></div>
+
+<script>
+const NUM_TRACKS = 3;
+const NUM_STEPS = 16;
+const NUM_PATTERNS = 4;
+const CHANNELS = [1, 2, 3]; 
+
+// スケール定義
+const SCALE_LEAD = [60, 62, 63, 65, 67, 68, 70, 72, 74, 75, 77, 79, 80, 82, 84]; // C Minor Pentatonic / Natural
+const SCALE_BASS = [36, 38, 39, 41, 43, 45, 47, 48, 50, 51, 53, 55]; // 低域
+const DRUM_NOTES = [36, 38, 42, 46, 50]; 
+
+let audioCtx = null;
+let midiAccess = null;
+let midiOutput = null;
+let isPlaying = false;
+let currentPattern = 0;
+let currentStep = 0;
+let bpm = 120;
+let stepDuration = 0.125;
+let timerId = null;
+let nextStepTime = 0.0;
+let clipboard = null;
+
+let learningTarget = null; 
+let midiLearnMap = {}; 
+let tracks = [];
+
+function initTrackData() {
+    tracks = [];
+    for(let t=0; t<NUM_TRACKS; t++) {
+        let ptnData = [];
+        for(let p=0; p<NUM_PATTERNS; p++) {
+            let steps = [];
+            for(let s=0; s<NUM_STEPS; s++) {
+                steps.push({
+                    active: t === 0 ? true : false, 
+                    note: t===2 ? 36 : (t===1 ? 48 : 60), 
+                    vel: 100, cut: 64, res: 64,
+                    envA: 5, envD: 20, envS: 70, envR: 20
+                });
+            }
+            ptnData.push(steps);
+        }
+        tracks.push({
+            name: t===0 ? "TRACK 1 (Lead)" : t===1 ? "TRACK 2 (Bass)" : "TRACK 3 (Drum)",
+            volume: 0.6,
+            playing: true,
+            octaveShift: 0,
+            pitchShiftMode: 0, 
+            internalMute: false,
+            hideSynth: false,
+            oscType: t===2 ? 'sine' : (t===1 ? 'sawtooth' : 'square'),
+            patterns: ptnData,
+            analyser: null,
+            scopeOn: true,
+            generativeActive: t === 0 ? true : false // デフォルトはT1のみON、後からUIで自由に変更可能
+        });
+    }
+}
+
+function ensureAudioContext() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        tracks.forEach(track => {
+            let analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            track.analyser = analyser;
+        });
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess().then(access => {
+        midiAccess = access;
+        const outputs = Array.from(midiAccess.outputs.values());
+        midiOutput = outputs.find(o => o.name.toUpperCase().includes("IAC")) || outputs[0];
+        const statusEl = document.getElementById('midi-status');
+        if (midiOutput) statusEl.innerText = `MIDI: ${midiOutput.name}`;
+        
+        Array.from(midiAccess.inputs.values()).forEach(input => {
+            input.onmidimessage = handleMidiInput;
+        });
+    });
+}
+
+function handleMidiInput(msg) {
+    const [status, data1, data2] = msg.data;
+    if ((status & 0xf0) === 0xb0 && learningTarget) {
+        midiLearnMap[`cc_${data1}`] = { ...learningTarget };
+        alert(`Mapped CC ${data1}`);
+        document.querySelectorAll('.learn-btn').forEach(b => b.classList.remove('learning'));
+        learningTarget = null;
+        buildUI();
+    }
+}
+
+// --- 全トラック対応・マルチアルゴリズム・ジェネレーティブ処理 ---
+function processGenerativeTracks() {
+    const chaosRate = parseInt(document.getElementById('slider-chaos').value); 
+
+    tracks.forEach((track, tIdx) => {
+        // 各トラック個別のGENE ON/OFF設定がONの時のみ自動生成を実行
+        if (!track.generativeActive) return;
+        
+        const steps = track.patterns[currentPattern];
+
+        steps.forEach((step, sIdx) => {
+            if (Math.random() * 100 < chaosRate) {
+                
+                if (tIdx === 0) {
+                    // TRACK 1: Lead カオスコード
+                    step.active = Math.random() > 0.35;
+                    if (step.active) {
+                        step.note = SCALE_LEAD[Math.floor(Math.random() * SCALE_LEAD.length)];
+                        step.cut = Math.floor(Math.random() * 80) + 30;
+                    }
+                } 
+                else if (tIdx === 1) {
+                    // TRACK 2: Bass アルゴリズム（ルート音や安定度を重視）
+                    step.active = Math.random() > 0.45;
+                    if (step.active) {
+                        // 1, 5, 9, 13拍目は発音しやすくする確率補正
+                        if (sIdx % 4 === 0) step.active = true;
+                        step.note = SCALE_BASS[Math.floor(Math.random() * SCALE_BASS.length)];
+                        step.cut = Math.floor(Math.random() * 50) + 20;
+                    }
+                } 
+                else if (tIdx === 2) {
+                    // TRACK 3: Drum アルゴリズム（BD/SD/HiHatの確率分散）
+                    step.active = Math.random() > 0.4;
+                    if (step.active) {
+                        if (sIdx === 0 || sIdx === 8) {
+                            // 強拍はキック(36)を固定気味に
+                            step.note = 36;
+                            step.active = true;
+                        } else if (sIdx === 4 || sIdx === 12) {
+                            // バックビートはスネア(38)
+                            step.note = Math.random() > 0.2 ? 38 : 42;
+                        } else {
+                            // その他はハイハット(42/46)かタム
+                            step.note = Math.random() > 0.3 ? 42 : (Math.random() > 0.5 ? 46 : 50);
+                        }
+                    }
+                }
+            }
+        });
+    });
+}
+
+window.addEventListener('mousemove', (e) => {
+    const normX = e.clientX / window.innerWidth;
+    const normY = e.clientY / window.innerHeight;
+    const info = document.getElementById('chaos-pad-info');
+    if(info) info.innerText = `Chaos Mod: X=${normX.toFixed(2)} Y=${normY.toFixed(2)}`;
+
+    if(tracks.length > 0) {
+        tracks.forEach(track => {
+            if(!track.patterns || !track.patterns[currentPattern]) return;
+            track.patterns[currentPattern].forEach(step => {
+                step.cut = Math.max(10, Math.min(120, step.cut + (normX - 0.5) * 1.5));
+                step.res = Math.max(10, Math.min(120, step.res + (normY - 0.5) * 1.5));
+            });
+        });
+    }
+});
+
+function toggleTransport() {
+    ensureAudioContext();
+    isPlaying = !isPlaying;
+    const btn = document.getElementById('btn-play');
+    if (isPlaying) {
+        btn.innerText = "STOP";
+        btn.classList.add('active');
+        currentStep = 0;
+        nextStepTime = audioCtx.currentTime;
+        processGenerativeTracks();
+        syncUIActiveStates();
+        scheduler();
+    } else {
+        btn.innerText = "PLAY";
+        btn.classList.remove('active');
+        clearTimeout(timerId);
+        allNotesOff();
+    }
+}
+
+function updateBPM(val) {
+    bpm = Math.max(40, Math.min(240, parseInt(val)));
+    stepDuration = 60.0 / bpm / 4.0; 
+}
+
+function scheduler() {
+    while (nextStepTime < audioCtx.currentTime + 0.1) {
+        scheduleStep(currentStep, nextStepTime);
+        advanceStep();
+    }
+    timerId = setTimeout(scheduler, 25);
+}
+
+function advanceStep() {
+    currentStep = (currentStep + 1) % NUM_STEPS;
+    if (currentStep === 0) {
+        processGenerativeTracks();
+    }
+    syncUIActiveStates();
+}
+
+function syncUIActiveStates() {
+    tracks.forEach((track, tIdx) => {
+        const steps = track.patterns[currentPattern];
+        steps.forEach((step, sIdx) => {
+            const cell = document.getElementById(`step-cell-${tIdx}-${sIdx}`);
+            if (cell) {
+                if (step.active) cell.classList.add('trigger-on');
+                else cell.classList.remove('trigger-on');
+
+                if (sIdx === currentStep && isPlaying) cell.classList.add('active-step');
+                else cell.classList.remove('active-step');
+
+                const sel = cell.querySelector('select');
+                if (sel) sel.value = step.note;
+            }
+        });
+    });
+}
+
+function scheduleStep(stepIdx, time) {
+    stepDuration = 60.0 / bpm / 4.0;
+    const nowMs = window.performance.now();
+    const delayMs = (time - audioCtx.currentTime) * 1000;
+    
+    tracks.forEach((track, tIdx) => {
+        if (!track.playing || !track.patterns[currentPattern]) return;
+        const step = track.patterns[currentPattern][stepIdx];
+        if (!step || !step.active) return;
+        
+        let targetNote = step.note + (track.octaveShift * 12) + track.pitchShiftMode;
+        targetNote = Math.max(0, Math.min(127, targetNote));
+        
+        if (midiOutput) {
+            const ch = CHANNELS[tIdx] - 1; 
+            midiOutput.send([0x90 | ch, targetNote, step.vel], nowMs + delayMs);
+            midiOutput.send([0x80 | ch, targetNote, 0], nowMs + delayMs + (stepDuration * 0.85 * 1000));
+            midiOutput.send([0xb0 | ch, 74, step.cut], nowMs + delayMs);
+            midiOutput.send([0xb0 | ch, 71, step.res], nowMs + delayMs);
+        }
+        
+        if (!track.internalMute) {
+            playInternalSynth(tIdx, targetNote, step, time);
+        }
+    });
+    nextStepTime += stepDuration;
+}
+
+function playInternalSynth(tIdx, note, step, startTime) {
+    if (!audioCtx || !tracks[tIdx].analyser) return;
+    const track = tracks[tIdx];
+    
+    let playNote = note;
+    if (tIdx === 2) {
+        if (note === 36) playNote = 45; 
+        if (note === 38) playNote = 65; 
+        if (note === 42) playNote = 82; 
+        if (note === 46) playNote = 86; 
+        if (note === 50) playNote = 55; 
+    }
+
+    const freq = 440 * Math.pow(2, (playNote - 69) / 12);
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    
+    osc.type = track.oscType;
+    osc.frequency.setValueAtTime(freq, startTime);
+    
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime((step.cut / 127) * 4500 + 150, startTime);
+    filter.Q.setValueAtTime((step.res / 127) * 10, startTime);
+    
+    const a = (step.envA / 100) * 0.08;
+    const d = (step.envD / 100) * 0.15;
+    const s = (step.envS / 100) * track.volume;
+    const r = (step.envR / 100) * 0.25;
+    
+    gainNode.gain.setValueAtTime(0, startTime);
+    gainNode.gain.linearRampToValueAtTime(track.volume * (step.vel / 127), startTime + a);
+    gainNode.gain.exponentialRampToValueAtTime(s + 0.001, startTime + a + d);
+    
+    const stopTime = startTime + stepDuration * 0.85;
+    gainNode.gain.setValueAtTime(s + 0.001, stopTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, stopTime + r);
+    
+    osc.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(track.analyser);
+    track.analyser.connect(audioCtx.destination);
+    
+    osc.start(startTime);
+    osc.stop(stopTime + r);
+}
+
+function allNotesOff() {
+    if(!midiOutput) return;
+    for(let c=0; c<3; c++) midiOutput.send([0xb0 | c, 123, 0]);
+}
+
+function buildUI() {
+    const container = document.getElementById('sequencer-container');
+    container.innerHTML = '';
+    
+    tracks.forEach((track, tIdx) => {
+        const trackDiv = document.createElement('div');
+        trackDiv.className = `track-container track-${tIdx+1}`;
+        
+        let mOffText = track.pitchShiftMode >= 0 ? `+${track.pitchShiftMode}` : `${track.pitchShiftMode}`;
+        
+        trackDiv.innerHTML = `
+            <div class="track-header">
+                <div class="track-title ${tIdx===0?'t1-color':tIdx===1?'t2-color':'t3-color'}">
+                    ${track.name} <canvas id="scope-${tIdx}"></canvas>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button class="btn-gene ${track.generativeActive?'active':''}" onclick="toggleTrackGenerative(${tIdx})">
+                        ${track.generativeActive ? 'GENE ENGINE: ON' : 'GENE ENGINE: LOCK/OFF'}
+                    </button>
+                    <button onclick="toggleSynthHide(${tIdx})">HIDE/SHOW SYNTH</button>
+                    <button class="${track.playing?'active':''}" onclick="toggleTrackPlaying(${tIdx})">${track.playing?'PLAYING':'MUTED'}</button>
+                    <button class="${track.internalMute?'active':''}" onclick="toggleInternalMute(${tIdx})">BROWSER MUTE: ${track.internalMute?'MUTE':'ON'}</button>
+                </div>
+            </div>
+            <div class="controls-row">
+                <div class="control-item"><label>VOL</label><input type="range" min="0" max="1" step="0.05" value="${track.volume}" oninput="updateTrackVol(${tIdx}, this.value)"></div>
+                <div class="control-item"><span>OCTAVE</span><button onclick="changeTrackOctave(${tIdx},1)">▲</button><button onclick="changeTrackOctave(${tIdx},-1)">▼</button><span>(${track.octaveShift})</span></div>
+                <div class="control-item"><button onclick="cycleMidiOffShift(${tIdx})">MIDI OFF [ ${mOffText} ]</button></div>
+                <div class="control-item"><label>OSC</label><select onchange="updateOscType(${tIdx},this.value)"><option value="sawtooth" ${track.oscType==='sawtooth'?'selected':''}>SAW</option><option value="square" ${track.oscType==='square'?'selected':''}>SQR</option><option value="sine" ${track.oscType==='sine'?'selected':''}>SIN</option></select></div>
+            </div>
+            <div class="steps-grid" id="grid-${tIdx}"></div>
+            <div class="synth-params ${track.hideSynth?'hidden':''}" id="params-${tIdx}"></div>
+        `;
+        container.appendChild(trackDiv);
+        
+        const grid = trackDiv.querySelector(`#grid-${tIdx}`);
+        const rangeNotes = tIdx === 2 ? DRUM_NOTES : (tIdx === 1 ? SCALE_BASS : SCALE_LEAD);
+        
+        track.patterns[currentPattern].forEach((step, sIdx) => {
+            const cell = document.createElement('div');
+            cell.id = `step-cell-${tIdx}-${sIdx}`;
+            cell.className = `step-cell ${step.active ? 'trigger-on' : ''}`;
+            
+            cell.onclick = (e) => {
+                if(e.target.tagName !== 'SELECT') {
+                    ensureAudioContext();
+                    step.active = !step.active;
+                    cell.classList.toggle('trigger-on', step.active);
+                }
+            };
+            
+            const noteSel = document.createElement('select');
+            noteSel.className = 'step-note';
+            
+            const getNoteName = (n) => {
+                if(tIdx===2) {
+                    if(n===36) return "BD";
+                    if(n===38) return "SD";
+                    if(n===42) return "CH";
+                    if(n===46) return "OH";
+                    if(n===50) return "TOM";
+                }
+                const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+                return names[n % 12] + Math.floor(n/12);
+            };
+            
+            rangeNotes.forEach(rn => {
+                const opt = document.createElement('option');
+                opt.value = rn; opt.text = getNoteName(rn);
+                if(step.note === rn) opt.selected = true;
+                noteSel.appendChild(opt);
+            });
+            noteSel.onchange = (e) => {
+                step.note = parseInt(e.target.value);
+            };
+            
+            cell.appendChild(noteSel);
+            grid.appendChild(cell);
+        });
+
+        const pDiv = trackDiv.querySelector(`#params-${tIdx}`);
+        pDiv.innerHTML = `
+            <div class="control-item"><span>CUTOFF</span><input type="range" min="10" max="120" value="64" oninput="updateMacroParam(${tIdx},'cut',this.value)"><button class="learn-btn" onclick="startMidiLearn(${tIdx},'cut',this)">[L]</button></div>
+            <div class="control-item"><span>RES</span><input type="range" min="10" max="120" value="64" oninput="updateMacroParam(${tIdx},'res',this.value)"></div>
+        `;
+    });
+}
+
+function toggleTrackGenerative(tIdx) {
+    tracks[tIdx].generativeActive = !tracks[tIdx].generativeActive;
+    buildUI();
+}
+
+function toggleTrackPlaying(tIdx) { tracks[tIdx].playing = !tracks[tIdx].playing; buildUI(); }
+function toggleInternalMute(tIdx) { tracks[tIdx].internalMute = !tracks[tIdx].internalMute; buildUI(); }
+function toggleSynthHide(tIdx) { tracks[tIdx].hideSynth = !tracks[tIdx].hideSynth; buildUI(); }
+function updateTrackVol(tIdx, val) { tracks[tIdx].volume = parseFloat(val); }
+document.body.addEventListener('click', () => ensureAudioContext());
+function changeTrackOctave(tIdx, dir) { tracks[tIdx].octaveShift += dir; buildUI(); }
+function updateOscType(tIdx, val) { tracks[tIdx].oscType = val; }
+
+function cycleMidiOffShift(tIdx) {
+    const modes = [0, 12, 24, -24, -12];
+    tracks[tIdx].pitchShiftMode = modes[(modes.indexOf(tracks[tIdx].pitchShiftMode) + 1) % modes.length];
+    buildUI();
+}
+function updateMacroParam(tIdx, pType, val) {
+    tracks[tIdx].patterns[currentPattern].forEach(s => s[pType] = parseInt(val));
+}
+function changePattern(idx) {
+    document.querySelectorAll('.btn-ptn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`ptn-${idx}`).classList.add('active');
+    currentPattern = idx;
+    buildUI();
+}
+function copyPattern() { clipboard = JSON.parse(JSON.stringify(tracks.map(t => t.patterns[currentPattern]))); }
+function pastePattern() { if(clipboard) { tracks.forEach((t, i) => t.patterns[currentPattern] = JSON.parse(JSON.stringify(clipboard[i]))); buildUI(); } }
+function startMidiLearn(tIdx, type, btn) { btn.classList.add('learning'); learningTarget = { trackIdx: tIdx, paramType: type }; }
+
+function drawScopes() {
+    requestAnimationFrame(drawScopes);
+    if (!audioCtx) return;
+    tracks.forEach((track, tIdx) => {
+        const canvas = document.getElementById(`scope-${tIdx}`);
+        if (!canvas || !track.analyser) return;
+        const ctx = canvas.getContext('2d');
+        const bufLen = track.analyser.frequencyBinCount;
+        const data = new Uint8Array(bufLen);
+        track.analyser.getByteTimeDomainData(data);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 2; ctx.strokeStyle = tIdx===0?'#ff5252':tIdx===1?'#4caf50':'#2196f3';
+        ctx.beginPath();
+        let slice = canvas.width / bufLen, x = 0;
+        for(let i=0; i<bufLen; i++) {
+            let y = (data[i]/128.0)*canvas.height/2;
+            if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            x+=slice;
+        }
+        ctx.lineTo(canvas.width, canvas.height/2); ctx.stroke();
+    });
+}
+
+function exportMIDI() {
+    const ticksPerQuarter = 96; const ticksPerStep = ticksPerQuarter / 4;
+    const header = [0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x04, 0x00, 0x60];
+    const mspq = Math.round(60000000 / bpm);
+    const tempoTrack = [0x4d, 0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0x0b, 0x00, 0xFF, 0x51, 0x03, (mspq>>16)&0xFF, (mspq>>8)&0xFF, mspq&0xFF, 0x00, 0xFF, 0x2F, 0x00];
+    let out = [].concat(header, tempoTrack);
+
+    for (let t = 0; t < NUM_TRACKS; t++) {
+        let events = []; let lastTick = 0;
+        tracks[t].patterns[currentPattern].forEach((step, sIdx) => {
+            if (step.active) {
+                const start = sIdx * ticksPerStep; const end = start + Math.round(ticksPerStep * 0.85);
+                let n = Math.max(0, Math.min(127, step.note + (tracks[t].octaveShift*12) + tracks[t].pitchShiftMode));
+                events = events.concat(writeVarLength(start - lastTick), [0x90|t, n, step.vel]); lastTick = start;
+                events = events.concat(writeVarLength(end - lastTick), [0x80|t, n, 0]); lastTick = end;
+            }
+        });
+        events.push(0x00, 0xFF, 0x2F, 0x00);
+        const len = events.length;
+        out = out.concat([0x4d, 0x54, 0x72, 0x6b, (len>>24)&0xFF, (len>>16)&0xFF, (len>>8)&0xFF, len&0xFF], events);
+    }
+    const blob = new Blob([new Uint8Array(out)], {type: "audio/midi"});
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+    link.download = `chaos_pattern_${currentPattern+1}.mid`; link.click();
+}
+function writeVarLength(val) {
+    let buffer = val & 0x7F; while ((val >>= 7) > 0) { buffer <<= 8; buffer |= 0x80; buffer += (val & 0x7F); }
+    let res = []; while (true) { res.push(buffer & 0xFF); if (buffer & 0x80) buffer >>= 8; else break; } return res;
+}
+
+initTrackData();
+buildUI();
+drawScopes();
+</script>
+</body>
+</html>
