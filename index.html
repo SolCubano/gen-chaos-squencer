@@ -1,78 +1,82 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>Full Generative Chaos Sequencer</title>
+    <title>Chaos Generative Performance Sequencer (Ch Assignable)</title>
     <style>
         :root {
-            --bg-color: #121214;
-            --panel-color: #1e1e24;
-            --border-color: #3a3a42;
-            --text-color: #e0e0e6;
-            --accent-t1: #ff5252;
-            --accent-t2: #4caf50;
-            --accent-t3: #2196f3;
-            --active-color: #ffeb3b;
+            --bg-color: #0f0f12;
+            --panel-color: #1a1a22;
+            --border-color: #2e2e3a;
+            --text-color: #e2e2e9;
+            --accent-t1: #ff4a4a;
+            --accent-t2: #3cd070;
+            --accent-t3: #2997ff;
+            --active-color: #ffd000;
         }
         body {
             background-color: var(--bg-color);
             color: var(--text-color);
-            font-family: 'Segoe UI', sans-serif;
+            font-family: 'Segoe UI', -apple-system, sans-serif;
             margin: 0;
             padding: 15px;
             user-select: none;
         }
         header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             background: var(--panel-color);
-            padding: 10px 20px;
+            padding: 12px 20px;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
         }
-        .controls-group { display: flex; align-items: center; gap: 15px; }
+        .controls-group { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .control-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
         button {
-            background: #333; color: #fff; border: 1px solid #555;
-            padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;
-            transition: all 0.2s;
+            background: #2b2b36; color: #fff; border: 1px solid #444;
+            padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: bold;
+            transition: all 0.15s ease;
         }
-        button:hover { background: #444; }
-        button.active { background: var(--active-color); color: #000; }
-        .btn-ptn { min-width: 40px; }
+        button:hover { background: #3d3d4d; border-color: #666; }
+        button.active { background: var(--active-color); color: #000; border-color: #fff; }
+        .btn-ptn { min-width: 38px; }
         .track-container {
             background: var(--panel-color); border: 1px solid var(--border-color);
             border-radius: 8px; padding: 15px; margin-bottom: 15px;
         }
-        .track-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px; }
-        .track-title { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .track-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 12px; }
+        .track-title { font-size: 1.15rem; font-weight: bold; display: flex; align-items: center; gap: 10px; }
         .t1-color { color: var(--accent-t1); }
         .t2-color { color: var(--accent-t2); }
         .t3-color { color: var(--accent-t3); }
-        .controls-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 10px; font-size: 0.85rem; }
-        .control-item { display: flex; align-items: center; gap: 5px; }
-        .steps-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 5px; margin-bottom: 10px; }
+        .controls-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 12px; font-size: 0.8rem; background: rgba(0,0,0,0.15); padding: 8px; border-radius: 6px; }
+        .steps-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 5px; margin-bottom: 12px; }
         .step-cell {
-            background: #2a2a32; border: 1px solid #444; border-radius: 4px;
-            padding: 6px 2px; text-align: center; cursor: pointer; position: relative; height: 45px;
+            background: #22222c; border: 1px solid #3a3a4a; border-radius: 4px;
+            padding: 5px 2px; text-align: center; cursor: pointer; position: relative; height: 52px;
             display: flex; flex-direction: column; justify-content: space-between; align-items: center;
         }
-        .step-cell.active-step { border-color: var(--active-color); box-shadow: 0 0 5px var(--active-color); }
-        .track-1 .step-cell.trigger-on { background: rgba(255, 82, 82, 0.7); }
-        .track-2 .step-cell.trigger-on { background: rgba(76, 175, 80, 0.7); }
-        .track-3 .step-cell.trigger-on { background: rgba(33, 150, 243, 0.7); }
-        .step-note { font-size: 0.7rem; width: 100%; background: #111; border: none; color: #fff; text-align: center; border-radius: 2px; }
-        .synth-params { display: flex; gap: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 0.8rem; }
+        .step-cell.active-step { border-color: var(--active-color); box-shadow: 0 0 6px rgba(255,208,0,0.4); }
+        .track-1 .step-cell.trigger-on { background: rgba(255, 74, 74, 0.65); border-color: var(--accent-t1); }
+        .track-2 .step-cell.trigger-on { background: rgba(60, 208, 112, 0.65); border-color: var(--accent-t2); }
+        .track-3 .step-cell.trigger-on { background: rgba(41, 151, 255, 0.65); border-color: var(--accent-t3); }
+        .step-note { font-size: 0.7rem; width: 100%; background: #111; border: none; color: #fff; text-align: center; border-radius: 2px; height: 20px; cursor: pointer; font-weight: bold; }
+        .synth-params { display: flex; flex-wrap: wrap; gap: 15px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; font-size: 0.8rem; }
         .synth-params.hidden { display: none; }
-        canvas { background: #000; border-radius: 4px; width: 120px; height: 30px; }
-        .learn-btn { padding: 2px 5px; font-size: 0.7rem; background: #222; color: #aaa; border: 1px solid #444; }
-        .learn-btn.learning { background: #ff9800; color: #000; }
-        #chaos-pad-info { font-size: 0.8rem; color: #aaa; text-align: right; }
-        #midi-status { font-size: 0.8rem; padding: 2px 6px; border-radius: 4px; background: #333; }
-        .btn-gene { background: #442222; border-color: #883333; color: #ffaa44; }
-        .btn-gene.active { background: #ff5252; color: #000; }
+        canvas { background: #050508; border-radius: 4px; width: 100px; height: 26px; border: 1px solid #222; }
+        .learn-btn { padding: 1px 4px; font-size: 0.65rem; background: #111; color: #888; border: 1px solid #333; margin-left: 3px; border-radius: 2px; }
+        .learn-btn.learning { background: #ff9800; color: #000; animation: blink 0.4s infinite alternate; }
+        @keyframes blink { from { opacity: 0.4; } to { opacity: 1; } }
+        input[type="range"] { accent-color: #888; cursor: pointer; }
+        #midi-status { font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; background: #222; font-family: monospace; }
+        #chaos-pad-info { font-size: 0.8rem; color: #aaa; font-family: monospace; }
+        .btn-dice { background: #3a2250; border-color: #6a3399; color: #d8a3ff; }
+        .btn-dice:hover { background: #4c2d6a; }
+        .select-ch { background: #2a2a36; color: #fff; border: 1px solid #555; padding: 4px; border-radius: 4px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -82,28 +86,42 @@
         <button id="btn-play" onclick="toggleTransport()">PLAY</button>
         <div class="control-item">
             <label>BPM</label>
-            <input type="number" id="input-bpm" value="120" min="40" max="240" style="width:50px;" onchange="updateBPM(this.value)">
+            <input type="number" id="input-bpm" value="120" min="40" max="240" style="width:52px; background:#222; color:#fff; border:1px solid #444; padding:3px; border-radius:4px;" onchange="updateBPM(this.value)">
         </div>
-        <div class="control-item">
+        <div class="control-item" style="border-left: 1px solid var(--border-color); padding-left: 10px;">
             <span>PTN:</span>
             <button class="btn-ptn active" id="ptn-0" onclick="changePattern(0)">1</button>
             <button class="btn-ptn" id="ptn-1" onclick="changePattern(1)">2</button>
             <button class="btn-ptn" id="ptn-2" onclick="changePattern(2)">3</button>
             <button class="btn-ptn" id="ptn-3" onclick="changePattern(3)">4</button>
-            <button onclick="copyPattern()">COPY</button>
-            <button onclick="pastePattern()">PASTE</button>
+            <button onclick="copyPattern()" style="padding: 4px 8px; font-size:0.75rem;">COPY</button>
+            <button onclick="pastePattern()" style="padding: 4px 8px; font-size:0.75rem;">PASTE</button>
         </div>
     </div>
+    
     <div class="controls-group">
-        <div style="background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 6px; border: 1px solid #444; display:flex; gap:10px; align-items:center;">
+        <div class="control-item">
+            <label style="font-weight:bold; color:var(--active-color);">SCALE QUANTIZE</label>
+            <select id="select-scale" style="background:#222; color:#fff; border:1px solid #444; padding:4px; border-radius:4px; font-weight:bold;" onchange="applyGlobalScaleQuantize()">
+                <option value="Chromatic">Chromatic (No Limit)</option>
+                <option value="MinorPentatonic" selected>Minor Pentatonic</option>
+                <option value="MajorScale">Major Scale</option>
+                <option value="DorianMode">Dorian Mode</option>
+            </select>
+        </div>
+        <div style="background: rgba(255,74,74,0.1); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,74,74,0.2); display:flex; gap:10px; align-items:center;">
+            <button id="btn-freeze" onclick="toggleFreeze()">FREEZE / LOCK</button>
             <div class="control-item">
-                <label style="font-size:0.8rem; font-weight:bold; color:#ffeb3b;">GLOBAL CHAOS RATE</label>
-                <input type="range" id="slider-chaos" min="0" max="100" value="50">
+                <label style="font-size:0.75rem; color:#ff8888;">CHAOS RATE</label>
+                <input type="range" id="slider-chaos" min="0" max="100" value="40" style="width:80px;">
             </div>
         </div>
-        <button onclick="exportMIDI()">EXPORT MIDI</button>
+        <div class="control-item">
+            <button id="btn-mouse-mod" class="active" onclick="toggleMouseMod()">MOUSE MOD: ON</button>
+        </div>
+        <button onclick="exportMIDI()" style="background:#153a20; border-color:#2d6a4f;">EXPORT MIDI</button>
         <div id="midi-status">MIDI: Ready</div>
-        <div id="chaos-pad-info">Chaos Mod: X=0 Y=0</div>
+        <div id="chaos-pad-info">X:0.50 Y:0.50</div>
     </div>
 </header>
 
@@ -113,12 +131,14 @@
 const NUM_TRACKS = 3;
 const NUM_STEPS = 16;
 const NUM_PATTERNS = 4;
-const CHANNELS = [1, 2, 3]; 
-
-// スケール定義
-const SCALE_LEAD = [60, 62, 63, 65, 67, 68, 70, 72, 74, 75, 77, 79, 80, 82, 84]; // C Minor Pentatonic / Natural
-const SCALE_BASS = [36, 38, 39, 41, 43, 45, 47, 48, 50, 51, 53, 55]; // 低域
 const DRUM_NOTES = [36, 38, 42, 46, 50]; 
+
+const SCALES = {
+    Chromatic: null,
+    MinorPentatonic: [0, 2, 3, 5, 7, 10], 
+    MajorScale: [0, 2, 4, 5, 7, 9, 11],     
+    DorianMode: [0, 2, 3, 5, 7, 9, 10]      
+};
 
 let audioCtx = null;
 let midiAccess = null;
@@ -132,8 +152,12 @@ let timerId = null;
 let nextStepTime = 0.0;
 let clipboard = null;
 
+let isFrozen = false;
+let mouseModEnabled = true;
+let mouseX = 0.5, mouseY = 0.5, mouseVelocity = 0;
+
 let learningTarget = null; 
-let midiLearnMap = {}; 
+let midiLearnMap = {};      
 let tracks = [];
 
 function initTrackData() {
@@ -144,7 +168,7 @@ function initTrackData() {
             let steps = [];
             for(let s=0; s<NUM_STEPS; s++) {
                 steps.push({
-                    active: t === 0 ? true : false, 
+                    active: t === 0 ? (s % 2 === 0) : false, 
                     note: t===2 ? 36 : (t===1 ? 48 : 60), 
                     vel: 100, cut: 64, res: 64,
                     envA: 5, envD: 20, envS: 70, envR: 20
@@ -164,9 +188,61 @@ function initTrackData() {
             patterns: ptnData,
             analyser: null,
             scopeOn: true,
-            generativeActive: t === 0 ? true : false // デフォルトはT1のみON、後からUIで自由に変更可能
+            density: 100,  
+            velRand: 0,
+            midiChannel: t + 1 // 初期値: Track1=1ch, Track2=2ch, Track3=3ch
         });
     }
+    applyGlobalScaleQuantize();
+}
+
+function quantizeNoteToScale(note, scaleName) {
+    const intervals = SCALES[scaleName];
+    if (!intervals) return note; 
+    let root = Math.floor(note / 12) * 12;
+    let noteInOctave = note % 12;
+    
+    let closestInterval = intervals[0];
+    let minDiff = 999;
+    for (let i = 0; i < intervals.length; i++) {
+        let diff = Math.abs(noteInOctave - intervals[i]);
+        if (diff < minDiff) {
+            minDiff = diff;
+            closestInterval = intervals[i];
+        }
+    }
+    return Math.max(0, Math.min(127, root + closestInterval));
+}
+
+function applyGlobalScaleQuantize() {
+    const scaleName = document.getElementById('select-scale').value;
+    if (scaleName === "Chromatic") return;
+    for (let t = 0; t < 2; t++) { 
+        for (let p = 0; p < NUM_PATTERNS; p++) {
+            for (let s = 0; s < NUM_STEPS; s++) {
+                tracks[t].patterns[p][s].note = quantizeNoteToScale(tracks[t].patterns[p][s].note, scaleName);
+            }
+        }
+    }
+    syncUI();
+}
+
+function triggerDice(tIdx) {
+    ensureAudioContext();
+    const scaleName = document.getElementById('select-scale').value;
+    const steps = tracks[tIdx].patterns[currentPattern];
+    steps.forEach((step, sIdx) => {
+        step.active = Math.random() > 0.4;
+        if (tIdx === 2) {
+            step.note = DRUM_NOTES[Math.floor(Math.random() * DRUM_NOTES.length)];
+        } else {
+            let baseMin = tIdx === 1 ? 36 : 60;
+            let rawNote = Math.floor(Math.random() * 24) + baseMin;
+            step.note = quantizeNoteToScale(rawNote, scaleName);
+        }
+        step.cut = Math.floor(Math.random() * 60) + 40;
+    });
+    syncUI();
 }
 
 function ensureAudioContext() {
@@ -187,8 +263,10 @@ if (navigator.requestMIDIAccess) {
         const outputs = Array.from(midiAccess.outputs.values());
         midiOutput = outputs.find(o => o.name.toUpperCase().includes("IAC")) || outputs[0];
         const statusEl = document.getElementById('midi-status');
-        if (midiOutput) statusEl.innerText = `MIDI: ${midiOutput.name}`;
-        
+        if (midiOutput) {
+            statusEl.innerText = `MIDI: ${midiOutput.name}`;
+            statusEl.style.color = "#3cd070";
+        }
         Array.from(midiAccess.inputs.values()).forEach(input => {
             input.onmidimessage = handleMidiInput;
         });
@@ -199,81 +277,41 @@ function handleMidiInput(msg) {
     const [status, data1, data2] = msg.data;
     if ((status & 0xf0) === 0xb0 && learningTarget) {
         midiLearnMap[`cc_${data1}`] = { ...learningTarget };
-        alert(`Mapped CC ${data1}`);
+        alert(`CC ${data1} Mapped.`);
         document.querySelectorAll('.learn-btn').forEach(b => b.classList.remove('learning'));
         learningTarget = null;
         buildUI();
     }
 }
 
-// --- 全トラック対応・マルチアルゴリズム・ジェネレーティブ処理 ---
-function processGenerativeTracks() {
-    const chaosRate = parseInt(document.getElementById('slider-chaos').value); 
+function processGenerativeLoop() {
+    if (isFrozen || !tracks[0]) return;
+    const chaosRate = parseInt(document.getElementById('slider-chaos').value);
+    const scaleName = document.getElementById('select-scale').value;
+    const steps = tracks[0].patterns[currentPattern];
 
-    tracks.forEach((track, tIdx) => {
-        // 各トラック個別のGENE ON/OFF設定がONの時のみ自動生成を実行
-        if (!track.generativeActive) return;
-        
-        const steps = track.patterns[currentPattern];
-
-        steps.forEach((step, sIdx) => {
-            if (Math.random() * 100 < chaosRate) {
-                
-                if (tIdx === 0) {
-                    // TRACK 1: Lead カオスコード
-                    step.active = Math.random() > 0.35;
-                    if (step.active) {
-                        step.note = SCALE_LEAD[Math.floor(Math.random() * SCALE_LEAD.length)];
-                        step.cut = Math.floor(Math.random() * 80) + 30;
-                    }
-                } 
-                else if (tIdx === 1) {
-                    // TRACK 2: Bass アルゴリズム（ルート音や安定度を重視）
-                    step.active = Math.random() > 0.45;
-                    if (step.active) {
-                        // 1, 5, 9, 13拍目は発音しやすくする確率補正
-                        if (sIdx % 4 === 0) step.active = true;
-                        step.note = SCALE_BASS[Math.floor(Math.random() * SCALE_BASS.length)];
-                        step.cut = Math.floor(Math.random() * 50) + 20;
-                    }
-                } 
-                else if (tIdx === 2) {
-                    // TRACK 3: Drum アルゴリズム（BD/SD/HiHatの確率分散）
-                    step.active = Math.random() > 0.4;
-                    if (step.active) {
-                        if (sIdx === 0 || sIdx === 8) {
-                            // 強拍はキック(36)を固定気味に
-                            step.note = 36;
-                            step.active = true;
-                        } else if (sIdx === 4 || sIdx === 12) {
-                            // バックビートはスネア(38)
-                            step.note = Math.random() > 0.2 ? 38 : 42;
-                        } else {
-                            // その他はハイハット(42/46)かタム
-                            step.note = Math.random() > 0.3 ? 42 : (Math.random() > 0.5 ? 46 : 50);
-                        }
-                    }
-                }
+    steps.forEach((step) => {
+        if (Math.random() * 100 < chaosRate) {
+            step.active = Math.random() > 0.38; 
+            if (step.active) {
+                let noteOffset = Math.floor(Math.random() * 24) + 55; 
+                step.note = quantizeNoteToScale(noteOffset, scaleName);
+                step.cut = Math.floor(Math.random() * 80) + 30;
             }
-        });
+        }
     });
 }
 
+let lastX = 0, lastY = 0;
 window.addEventListener('mousemove', (e) => {
-    const normX = e.clientX / window.innerWidth;
-    const normY = e.clientY / window.innerHeight;
+    if (!mouseModEnabled) return;
+    mouseX = e.clientX / window.innerWidth;
+    mouseY = e.clientY / window.innerHeight;
+    let dx = e.clientX - lastX; let dy = e.clientY - lastY;
+    mouseVelocity = Math.min(Math.sqrt(dx*dx + dy*dy) / 50, 1.0);
+    lastX = e.clientX; lastY = e.clientY;
     const info = document.getElementById('chaos-pad-info');
-    if(info) info.innerText = `Chaos Mod: X=${normX.toFixed(2)} Y=${normY.toFixed(2)}`;
-
-    if(tracks.length > 0) {
-        tracks.forEach(track => {
-            if(!track.patterns || !track.patterns[currentPattern]) return;
-            track.patterns[currentPattern].forEach(step => {
-                step.cut = Math.max(10, Math.min(120, step.cut + (normX - 0.5) * 1.5));
-                step.res = Math.max(10, Math.min(120, step.res + (normY - 0.5) * 1.5));
-            });
-        });
-    }
+    if(info) info.innerText = `X:${mouseX.toFixed(2)} Y:${mouseY.toFixed(2)}`;
 });
 
 function toggleTransport() {
@@ -285,8 +323,8 @@ function toggleTransport() {
         btn.classList.add('active');
         currentStep = 0;
         nextStepTime = audioCtx.currentTime;
-        processGenerativeTracks();
-        syncUIActiveStates();
+        processGenerativeLoop();
+        syncUI();
         scheduler();
     } else {
         btn.innerText = "PLAY";
@@ -312,69 +350,69 @@ function scheduler() {
 function advanceStep() {
     currentStep = (currentStep + 1) % NUM_STEPS;
     if (currentStep === 0) {
-        processGenerativeTracks();
+        processGenerativeLoop(); 
     }
-    syncUIActiveStates();
-}
-
-function syncUIActiveStates() {
-    tracks.forEach((track, tIdx) => {
-        const steps = track.patterns[currentPattern];
-        steps.forEach((step, sIdx) => {
-            const cell = document.getElementById(`step-cell-${tIdx}-${sIdx}`);
-            if (cell) {
-                if (step.active) cell.classList.add('trigger-on');
-                else cell.classList.remove('trigger-on');
-
-                if (sIdx === currentStep && isPlaying) cell.classList.add('active-step');
-                else cell.classList.remove('active-step');
-
-                const sel = cell.querySelector('select');
-                if (sel) sel.value = step.note;
-            }
-        });
-    });
+    const allCells = document.querySelectorAll('.step-cell');
+    allCells.forEach(c => c.classList.remove('active-step'));
+    for(let t=0; t<NUM_TRACKS; t++) {
+        const cell = document.getElementById(`step-cell-${t}-${currentStep}`);
+        if(cell) cell.classList.add('active-step');
+    }
 }
 
 function scheduleStep(stepIdx, time) {
     stepDuration = 60.0 / bpm / 4.0;
     const nowMs = window.performance.now();
-    const delayMs = (time - audioCtx.currentTime) * 1000;
+    const delayMs = (time - audioCtx.currentTime) * 1000; 
     
     tracks.forEach((track, tIdx) => {
         if (!track.playing || !track.patterns[currentPattern]) return;
         const step = track.patterns[currentPattern][stepIdx];
         if (!step || !step.active) return;
         
+        if (track.density < 100) {
+            if (Math.random() * 100 > track.density) return; 
+        }
+
+        if (mouseModEnabled) {
+            step.cut = Math.max(10, Math.min(125, step.cut + (mouseX - 0.5) * 4));
+        }
+
         let targetNote = step.note + (track.octaveShift * 12) + track.pitchShiftMode;
         targetNote = Math.max(0, Math.min(127, targetNote));
         
+        let finalVelocity = step.vel;
+        if (track.velRand > 0) {
+            let randSpread = (Math.random() * 2 - 1) * (track.velRand / 100) * 50;
+            finalVelocity = Math.max(10, Math.min(127, step.vel + Math.round(randSpread)));
+        }
+
+        // 動的チャンネルアサインを反映 (1ch〜16chに対応するため 0x00 ~ 0x0F にマスク)
         if (midiOutput) {
-            const ch = CHANNELS[tIdx] - 1; 
-            midiOutput.send([0x90 | ch, targetNote, step.vel], nowMs + delayMs);
+            const ch = (track.midiChannel - 1) & 0x0F; 
+            midiOutput.send([0x90 | ch, targetNote, finalVelocity], nowMs + delayMs);
             midiOutput.send([0x80 | ch, targetNote, 0], nowMs + delayMs + (stepDuration * 0.85 * 1000));
-            midiOutput.send([0xb0 | ch, 74, step.cut], nowMs + delayMs);
-            midiOutput.send([0xb0 | ch, 71, step.res], nowMs + delayMs);
+            midiOutput.send([0xb0 | ch, 74, step.cut], nowMs + delayMs); 
+            midiOutput.send([0xb0 | ch, 71, step.res], nowMs + delayMs); 
         }
         
         if (!track.internalMute) {
-            playInternalSynth(tIdx, targetNote, step, time);
+            playInternalSynth(tIdx, targetNote, step, finalVelocity, time);
         }
     });
     nextStepTime += stepDuration;
 }
 
-function playInternalSynth(tIdx, note, step, startTime) {
+function playInternalSynth(tIdx, note, step, calcVelocity, startTime) {
     if (!audioCtx || !tracks[tIdx].analyser) return;
     const track = tracks[tIdx];
-    
     let playNote = note;
     if (tIdx === 2) {
         if (note === 36) playNote = 45; 
         if (note === 38) playNote = 65; 
-        if (note === 42) playNote = 82; 
-        if (note === 46) playNote = 86; 
-        if (note === 50) playNote = 55; 
+        if (note === 42) playNote = 84; 
+        if (note === 46) playNote = 88; 
+        if (note === 50) playNote = 58; 
     }
 
     const freq = 440 * Math.pow(2, (playNote - 69) / 12);
@@ -384,36 +422,25 @@ function playInternalSynth(tIdx, note, step, startTime) {
     
     osc.type = track.oscType;
     osc.frequency.setValueAtTime(freq, startTime);
-    
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime((step.cut / 127) * 4500 + 150, startTime);
-    filter.Q.setValueAtTime((step.res / 127) * 10, startTime);
-    
-    const a = (step.envA / 100) * 0.08;
-    const d = (step.envD / 100) * 0.15;
-    const s = (step.envS / 100) * track.volume;
-    const r = (step.envR / 100) * 0.25;
+    filter.Q.setValueAtTime((step.res / 127) * 8, startTime);
     
     gainNode.gain.setValueAtTime(0, startTime);
-    gainNode.gain.linearRampToValueAtTime(track.volume * (step.vel / 127), startTime + a);
-    gainNode.gain.exponentialRampToValueAtTime(s + 0.001, startTime + a + d);
-    
-    const stopTime = startTime + stepDuration * 0.85;
-    gainNode.gain.setValueAtTime(s + 0.001, stopTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, stopTime + r);
+    gainNode.gain.linearRampToValueAtTime(track.volume * (calcVelocity / 127), startTime + 0.02);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + stepDuration * 0.9);
     
     osc.connect(filter);
     filter.connect(gainNode);
     gainNode.connect(track.analyser);
     track.analyser.connect(audioCtx.destination);
-    
     osc.start(startTime);
-    osc.stop(stopTime + r);
+    osc.stop(startTime + stepDuration * 0.9);
 }
 
 function allNotesOff() {
     if(!midiOutput) return;
-    for(let c=0; c<3; c++) midiOutput.send([0xb0 | c, 123, 0]);
+    for(let c=0; c<16; c++) midiOutput.send([0xb0 | c, 123, 0]);
 }
 
 function buildUI() {
@@ -423,28 +450,43 @@ function buildUI() {
     tracks.forEach((track, tIdx) => {
         const trackDiv = document.createElement('div');
         trackDiv.className = `track-container track-${tIdx+1}`;
-        
         let mOffText = track.pitchShiftMode >= 0 ? `+${track.pitchShiftMode}` : `${track.pitchShiftMode}`;
         
+        // 1ch〜16chのセレクトボックスの文字列作成
+        let chOptions = '';
+        for(let c=1; c<=16; c++) {
+            chOptions += `<option value="${c}" ${track.midiChannel === c ? 'selected' : ''}>Ch ${c}</option>`;
+        }
+
         trackDiv.innerHTML = `
             <div class="track-header">
                 <div class="track-title ${tIdx===0?'t1-color':tIdx===1?'t2-color':'t3-color'}">
                     ${track.name} <canvas id="scope-${tIdx}"></canvas>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center;">
-                    <button class="btn-gene ${track.generativeActive?'active':''}" onclick="toggleTrackGenerative(${tIdx})">
-                        ${track.generativeActive ? 'GENE ENGINE: ON' : 'GENE ENGINE: LOCK/OFF'}
-                    </button>
+                    <div class="control-item" style="background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 4px; border:1px solid #444;">
+                        <span style="font-size:0.75rem; font-weight:bold; color:#aaa;">MIDI OUT:</span>
+                        <select class="select-ch" onchange="tracks[${tIdx}].midiChannel=parseInt(this.value)">
+                            ${chOptions}
+                        </select>
+                    </div>
+                    <button class="btn-dice" onclick="triggerDice(${tIdx})">🎲 DICE</button>
+                    <button onclick="toggleTrackScope(${tIdx})">SCOPE ON/OFF</button>
                     <button onclick="toggleSynthHide(${tIdx})">HIDE/SHOW SYNTH</button>
                     <button class="${track.playing?'active':''}" onclick="toggleTrackPlaying(${tIdx})">${track.playing?'PLAYING':'MUTED'}</button>
                     <button class="${track.internalMute?'active':''}" onclick="toggleInternalMute(${tIdx})">BROWSER MUTE: ${track.internalMute?'MUTE':'ON'}</button>
                 </div>
             </div>
+            
             <div class="controls-row">
-                <div class="control-item"><label>VOL</label><input type="range" min="0" max="1" step="0.05" value="${track.volume}" oninput="updateTrackVol(${tIdx}, this.value)"></div>
+                <div class="control-item"><label>VOL</label><input type="range" min="0" max="1" step="0.05" value="${track.volume}" oninput="tracks[${tIdx}].volume=parseFloat(this.value)"></div>
                 <div class="control-item"><span>OCTAVE</span><button onclick="changeTrackOctave(${tIdx},1)">▲</button><button onclick="changeTrackOctave(${tIdx},-1)">▼</button><span>(${track.octaveShift})</span></div>
                 <div class="control-item"><button onclick="cycleMidiOffShift(${tIdx})">MIDI OFF [ ${mOffText} ]</button></div>
-                <div class="control-item"><label>OSC</label><select onchange="updateOscType(${tIdx},this.value)"><option value="sawtooth" ${track.oscType==='sawtooth'?'selected':''}>SAW</option><option value="square" ${track.oscType==='square'?'selected':''}>SQR</option><option value="sine" ${track.oscType==='sine'?'selected':''}>SIN</option></select></div>
+                
+                <div class="control-item" style="border-left:1px solid #444; padding-left:10px;"><label style="color:#00ffcc; font-weight:bold;">DENSITY</label><input type="range" min="0" max="100" value="${track.density}" oninput="tracks[${tIdx}].density=parseInt(this.value); this.nextElementSibling.innerText=this.value+'%';"><span style="font-size:0.75rem; width:30px; font-weight:bold;">${track.density}%</span></div>
+                <div class="control-item"><label style="color:#ffaa00; font-weight:bold;">VEL RAND</label><input type="range" min="0" max="100" value="${track.velRand}" oninput="tracks[${tIdx}].velRand=parseInt(this.value); this.nextElementSibling.innerText=this.value+'%';"><span style="font-size:0.75rem; width:30px; font-weight:bold;">${track.velRand}%</span></div>
+                
+                <div class="control-item" style="margin-left:auto;"><label>OSC</label><select onchange="updateOscType(${tIdx},this.value)"><option value="sawtooth" ${track.oscType==='sawtooth'?'selected':''}>SAW</option><option value="square" ${track.oscType==='square'?'selected':''}>SQR</option><option value="sine" ${track.oscType==='sine'?'selected':''}>SIN</option></select></div>
             </div>
             <div class="steps-grid" id="grid-${tIdx}"></div>
             <div class="synth-params ${track.hideSynth?'hidden':''}" id="params-${tIdx}"></div>
@@ -452,31 +494,29 @@ function buildUI() {
         container.appendChild(trackDiv);
         
         const grid = trackDiv.querySelector(`#grid-${tIdx}`);
-        const rangeNotes = tIdx === 2 ? DRUM_NOTES : (tIdx === 1 ? SCALE_BASS : SCALE_LEAD);
+        const currentSteps = track.patterns[currentPattern];
         
-        track.patterns[currentPattern].forEach((step, sIdx) => {
+        currentSteps.forEach((step, sIdx) => {
             const cell = document.createElement('div');
             cell.id = `step-cell-${tIdx}-${sIdx}`;
             cell.className = `step-cell ${step.active ? 'trigger-on' : ''}`;
             
-            cell.onclick = (e) => {
+            cell.addEventListener('mousedown', (e) => {
                 if(e.target.tagName !== 'SELECT') {
                     ensureAudioContext();
                     step.active = !step.active;
                     cell.classList.toggle('trigger-on', step.active);
                 }
-            };
+            });
             
             const noteSel = document.createElement('select');
             noteSel.className = 'step-note';
             
+            const rangeNotes = tIdx === 2 ? DRUM_NOTES : [48,50,52,53,55,57,59,60,62,64,65,67,69,71,72,74,76,77,79,81,83,84];
+            
             const getNoteName = (n) => {
                 if(tIdx===2) {
-                    if(n===36) return "BD";
-                    if(n===38) return "SD";
-                    if(n===42) return "CH";
-                    if(n===46) return "OH";
-                    if(n===50) return "TOM";
+                    if(n===36) return "BD"; if(n===38) return "SD"; if(n===42) return "CH"; if(n===46) return "OH"; if(n===50) return "TOM";
                 }
                 const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
                 return names[n % 12] + Math.floor(n/12);
@@ -488,9 +528,12 @@ function buildUI() {
                 if(step.note === rn) opt.selected = true;
                 noteSel.appendChild(opt);
             });
-            noteSel.onchange = (e) => {
-                step.note = parseInt(e.target.value);
-            };
+            
+            noteSel.addEventListener('change', (e) => {
+                const scaleName = document.getElementById('select-scale').value;
+                const val = parseInt(e.target.value);
+                step.note = tIdx === 2 ? val : quantizeNoteToScale(val, scaleName);
+            });
             
             cell.appendChild(noteSel);
             grid.appendChild(cell);
@@ -498,24 +541,36 @@ function buildUI() {
 
         const pDiv = trackDiv.querySelector(`#params-${tIdx}`);
         pDiv.innerHTML = `
-            <div class="control-item"><span>CUTOFF</span><input type="range" min="10" max="120" value="64" oninput="updateMacroParam(${tIdx},'cut',this.value)"><button class="learn-btn" onclick="startMidiLearn(${tIdx},'cut',this)">[L]</button></div>
-            <div class="control-item"><span>RES</span><input type="range" min="10" max="120" value="64" oninput="updateMacroParam(${tIdx},'res',this.value)"></div>
+            <div class="control-item"><span>FILTER CUTOFF</span><input type="range" min="10" max="120" value="64" oninput="updateMacroParam(${tIdx},'cut',this.value)"><button class="learn-btn" onclick="startMidiLearn(${tIdx},'cut',this)">[L]</button></div>
         `;
     });
+    syncUI();
 }
 
-function toggleTrackGenerative(tIdx) {
-    tracks[tIdx].generativeActive = !tracks[tIdx].generativeActive;
-    buildUI();
+function syncUI() {
+    tracks.forEach((track, tIdx) => {
+        if (!track.patterns[currentPattern]) return;
+        const steps = track.patterns[currentPattern];
+        steps.forEach((step, sIdx) => {
+            const cell = document.getElementById(`step-cell-${tIdx}-${sIdx}`);
+            if (cell) {
+                cell.classList.toggle('trigger-on', step.active);
+                const sel = cell.querySelector('select');
+                if (sel) sel.value = step.note;
+            }
+        });
+    });
 }
 
 function toggleTrackPlaying(tIdx) { tracks[tIdx].playing = !tracks[tIdx].playing; buildUI(); }
 function toggleInternalMute(tIdx) { tracks[tIdx].internalMute = !tracks[tIdx].internalMute; buildUI(); }
 function toggleSynthHide(tIdx) { tracks[tIdx].hideSynth = !tracks[tIdx].hideSynth; buildUI(); }
-function updateTrackVol(tIdx, val) { tracks[tIdx].volume = parseFloat(val); }
+function toggleTrackScope(tIdx) { tracks[tIdx].scopeOn = !tracks[tIdx].scopeOn; buildUI(); }
 document.body.addEventListener('click', () => ensureAudioContext());
 function changeTrackOctave(tIdx, dir) { tracks[tIdx].octaveShift += dir; buildUI(); }
 function updateOscType(tIdx, val) { tracks[tIdx].oscType = val; }
+function toggleFreeze() { isFrozen = !isFrozen; document.getElementById('btn-freeze').classList.toggle('active', isFrozen); }
+function toggleMouseMod() { mouseModEnabled = !mouseModEnabled; document.getElementById('btn-mouse-mod').classList.toggle('active', mouseModEnabled); document.getElementById('btn-mouse-mod').innerText = mouseModEnabled ? 'MOUSE MOD: ON' : 'MOUSE MOD: OFF';}
 
 function cycleMidiOffShift(tIdx) {
     const modes = [0, 12, 24, -24, -12];
@@ -540,13 +595,13 @@ function drawScopes() {
     if (!audioCtx) return;
     tracks.forEach((track, tIdx) => {
         const canvas = document.getElementById(`scope-${tIdx}`);
-        if (!canvas || !track.analyser) return;
+        if (!canvas || !track.scopeOn || !track.analyser) return;
         const ctx = canvas.getContext('2d');
         const bufLen = track.analyser.frequencyBinCount;
         const data = new Uint8Array(bufLen);
         track.analyser.getByteTimeDomainData(data);
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.lineWidth = 2; ctx.strokeStyle = tIdx===0?'#ff5252':tIdx===1?'#4caf50':'#2196f3';
+        ctx.fillStyle = '#0f0f12'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = tIdx===0?'#ff4a4a':tIdx===1?'#3cd070':'#2997ff';
         ctx.beginPath();
         let slice = canvas.width / bufLen, x = 0;
         for(let i=0; i<bufLen; i++) {
@@ -567,12 +622,13 @@ function exportMIDI() {
 
     for (let t = 0; t < NUM_TRACKS; t++) {
         let events = []; let lastTick = 0;
+        const ch = (tracks[t].midiChannel - 1) & 0x0F; // エクスポートされるMIDIファイルにもアサインされたchを反映
         tracks[t].patterns[currentPattern].forEach((step, sIdx) => {
             if (step.active) {
                 const start = sIdx * ticksPerStep; const end = start + Math.round(ticksPerStep * 0.85);
                 let n = Math.max(0, Math.min(127, step.note + (tracks[t].octaveShift*12) + tracks[t].pitchShiftMode));
-                events = events.concat(writeVarLength(start - lastTick), [0x90|t, n, step.vel]); lastTick = start;
-                events = events.concat(writeVarLength(end - lastTick), [0x80|t, n, 0]); lastTick = end;
+                events = events.concat(writeVarLength(start - lastTick), [0x90|ch, n, step.vel]); lastTick = start;
+                events = events.concat(writeVarLength(end - lastTick), [0x80|ch, n, 0]); lastTick = end;
             }
         });
         events.push(0x00, 0xFF, 0x2F, 0x00);
@@ -581,7 +637,7 @@ function exportMIDI() {
     }
     const blob = new Blob([new Uint8Array(out)], {type: "audio/midi"});
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
-    link.download = `chaos_pattern_${currentPattern+1}.mid`; link.click();
+    link.download = `chaos_performance_pattern_${currentPattern+1}.mid`; link.click();
 }
 function writeVarLength(val) {
     let buffer = val & 0x7F; while ((val >>= 7) > 0) { buffer <<= 8; buffer |= 0x80; buffer += (val & 0x7F); }
