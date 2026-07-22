@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>Chaos Sequencer (Image Mod Controls & Fixed Note Selector)</title>
+    <title>Chaos Sequencer (Drag & Drop Image & Exact Volume Input)</title>
     <style>
         :root {
             --bg-color: #0f0f12;
@@ -62,17 +62,25 @@
         }
         #attractor-canvas { width: 240px; height: 240px; display: block; }
         
+        /* 🌟 ドラッグ＆ドロップ対応コンテナ */
         #image-display-container {
             width: 240px; height: 240px; border-radius: 8px;
-            border: 1px solid var(--border-color); background: #050508; position: relative;
+            border: 2px dashed var(--border-color); background: #050508; position: relative;
             overflow: hidden; display: flex; justify-content: center; align-items: center;
             box-shadow: 0 0 15px rgba(255,255,255,0.05);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        #image-display-container.dragover {
+            border-color: #00ffcc;
+            background: rgba(0, 255, 204, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
         }
         #image-display-preview {
-            width: 100%; height: 100%; object-fit: cover; display: none;
+            width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none;
         }
         #image-placeholder {
-            color: #555; font-size: 0.75rem; font-family: monospace; text-align: center; padding: 10px;
+            color: #777; font-size: 0.75rem; font-family: monospace; text-align: center; padding: 10px; pointer-events: none;
         }
 
         .visualizer-label, .image-label {
@@ -121,6 +129,17 @@
         .btn-tie-toggle.tie-on { background: #00ffcc; color: #000; font-weight: bold; border-color: #fff; box-shadow: 0 0 4px #00ffcc; }
 
         input[type="range"] { accent-color: #888; cursor: pointer; }
+        
+        /* 🌟 数値入力ボックス用のスタイル */
+        .vol-input-num {
+            width: 44px; background: #111; color: #00ffcc; border: 1px solid #444;
+            padding: 2px 4px; text-align: center; border-radius: 3px; font-weight: bold;
+            font-family: monospace; font-size: 0.8rem;
+        }
+        .vol-input-num::-webkit-inner-spin-button, .vol-input-num::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+
         #midi-status { font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; background: #222; font-family: monospace; }
         .btn-dice { background: #3a2250; border-color: #6a3399; color: #d8a3ff; }
         .btn-dice:hover { background: #4c2d6a; }
@@ -130,6 +149,11 @@
             background: var(--panel-color); border: 1px solid var(--border-color);
             padding: 10px 15px; border-radius: 8px; margin-bottom: 15px;
             display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+        .image-sonification-panel.dragover {
+            border-color: #00ffcc;
+            background: rgba(0, 255, 204, 0.1);
         }
     </style>
 </head>
@@ -184,7 +208,7 @@
     </div>
 </header>
 
-<div class="image-sonification-panel">
+<div class="image-sonification-panel" id="image-panel">
     <label style="font-weight:bold; color:#00ffcc;">IMAGE ANALYSIS:</label>
     <input type="file" id="image-input" accept="image/*" style="background:#2b2b36; color:#fff; border:1px solid #444; padding:4px; border-radius:4px; cursor:pointer; font-size:0.75rem;">
     
@@ -200,10 +224,10 @@
         <canvas id="attractor-canvas" width="240" height="240"></canvas>
     </div>
     
-    <div id="image-display-container">
+    <div id="image-display-container" onclick="document.getElementById('image-input').click()">
         <div class="image-label">SOURCE IMAGE</div>
         <img id="image-display-preview" alt="Source Preview">
-        <div id="image-placeholder">Load image to display</div>
+        <div id="image-placeholder">Drop image here<br>or click to upload</div>
     </div>
 </div>
 
@@ -251,8 +275,6 @@ let ax = 1.0, ay = 1.0, az = 20.0;
 let a_points = []; 
 
 let visualEnvelopes = [0, 0, 0];
-
-// 🌟 写真解析管理フラグ・変数
 let imageDataSeed = 0;
 let isImageModActive = true; 
 
@@ -394,10 +416,9 @@ if (navigator.requestMIDIAccess) {
     });
 }
 
-// 🌟 写真解析ロジック
-document.getElementById('image-input').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+// 🌟 写真解析共通処理
+function processImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
 
     const reader = new FileReader();
     const displayImg = document.getElementById('image-display-preview');
@@ -455,7 +476,6 @@ document.getElementById('image-input').addEventListener('change', function(e) {
             status.innerText = `SEED:${imageDataSeed} | GENE:${edgeRate}% | RGBA(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
             status.style.color = `rgb(${r},${g},${b})`;
             
-            // 🌟 画像読み込み直後はメロディ確認のために自動でFREEZEを有効化
             isFrozen = true;
             const btnFreeze = document.getElementById('btn-freeze');
             if (btnFreeze) { btnFreeze.classList.add('active'); btnFreeze.innerText = 'FROZEN'; }
@@ -465,9 +485,43 @@ document.getElementById('image-input').addEventListener('change', function(e) {
         img.src = event.target.result;
     };
     reader.readAsDataURL(file);
+}
+
+// ファイル選択時のイベント
+document.getElementById('image-input').addEventListener('change', function(e) {
+    processImageFile(e.target.files[0]);
 });
 
-// 🌟 写真機能のON/OFF切り替え
+// 🌟 【新機能】ドラッグ＆ドロップのイベントリスナー設定
+const dropTargets = [
+    document.getElementById('image-display-container'),
+    document.getElementById('image-panel')
+];
+
+dropTargets.forEach(target => {
+    if (!target) return;
+    target.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        target.classList.add('dragover');
+    });
+
+    target.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        target.classList.remove('dragover');
+    });
+
+    target.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        target.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            processImageFile(e.dataTransfer.files[0]);
+        }
+    });
+});
+
 function toggleImageMod() {
     isImageModActive = !isImageModActive;
     const btn = document.getElementById('btn-img-mod');
@@ -483,7 +537,6 @@ function toggleImageMod() {
     resetAttractorCoords(currentAttractorType);
 }
 
-// 🌟 写真のリセット（クリア）処理
 function resetImage() {
     document.getElementById('image-input').value = '';
     const displayImg = document.getElementById('image-display-preview');
@@ -617,6 +670,22 @@ function allNotesOff() {
     });
 }
 
+// 🌟 音量同期関数 (スライダー ⇄ 数値入力)
+function updateTrackVolume(tIdx, val, source) {
+    let cleanVal = Math.max(0, Math.min(1, val));
+    tracks[tIdx].volume = cleanVal;
+    
+    const slider = document.getElementById(`vol-slider-${tIdx}`);
+    const numInput = document.getElementById(`vol-num-${tIdx}`);
+
+    if (source !== 'slider' && slider) {
+        slider.value = cleanVal;
+    }
+    if (source !== 'num' && numInput) {
+        numInput.value = Math.round(cleanVal * 100);
+    }
+}
+
 function buildUI() {
     const container = document.getElementById('sequencer-container'); container.innerHTML = '';
     const tIdx = visibleTrackIndex; const track = tracks[tIdx];
@@ -637,7 +706,12 @@ function buildUI() {
             </div>
         </div>
         <div class="controls-row">
-            <div class="control-item"><label>VOL</label><input type="range" min="0" max="1" step="0.05" value="${track.volume}" oninput="tracks[${tIdx}].volume=parseFloat(this.value)"></div>
+            <div class="control-item">
+                <label style="font-weight:bold;">VOL</label>
+                <input type="range" id="vol-slider-${tIdx}" min="0" max="1" step="0.01" value="${track.volume}" oninput="updateTrackVolume(${tIdx}, parseFloat(this.value), 'slider')">
+                <input type="number" id="vol-num-${tIdx}" class="vol-input-num" min="0" max="100" value="${Math.round(track.volume * 100)}" oninput="updateTrackVolume(${tIdx}, parseFloat(this.value)/100, 'num')">%
+            </div>
+            
             <div class="control-item"><button onclick="tracks[${tIdx}].pitchShiftMode=((tracks[${tIdx}].pitchShiftMode+12+24)%49-24); buildUI();">MIDI OFF [ ${track.pitchShiftMode>=0?'+':''}${track.pitchShiftMode} ]</button></div>
             <div class="control-item" style="margin-left:auto;"><label>OSC</label><select onchange="tracks[${tIdx}].oscType=this.value;"><option value="sawtooth" ${track.oscType==='sawtooth'?'selected':''}>SAW</option><option value="square" ${track.oscType==='square'?'selected':''}>SQR</option><option value="sine" ${track.oscType==='sine'?'selected':''}>SIN</option></select></div>
         </div>
@@ -657,7 +731,6 @@ function buildUI() {
             } 
         });
 
-        // 🌟 音高選択プルダウン (noteSel) 描画
         const noteSel = document.createElement('select');
         noteSel.className = 'step-note';
         const rangeNotes = tIdx === 2 ? DRUM_NOTES : [48,50,52,53,55,57,59,60,62,64,65,67,69,71,72,74,76,77,79,81,83,84];
